@@ -18,6 +18,8 @@ if TYPE_CHECKING:  # pragma: no cover
     from re import Pattern
     from typing import Iterable, Iterator
 
+    from git.objects.commit import Commit
+    from git.refs.tag import Tag
     from git.repo.base import Repo
     from git.util import Actor
 
@@ -28,6 +30,30 @@ if TYPE_CHECKING:  # pragma: no cover
     )
     from semantic_release.version.translator import VersionTranslator
     from semantic_release.version.version import Version
+
+
+def _iter_commits_with_release(
+    commits: Iterable[Commit], tags_by_commit: dict[str, tuple[Tag, Version]]
+) -> Iterator[tuple[Commit, Version | None]]:
+    # Carry releases along parent edges so a tag only claims its ancestors.
+    # At shared ancestors, prefer the last tag visited. Topological order visits
+    # a newer tag before an older tag when one descends from the other.
+    pending_releases: dict[str, tuple[int, Version]] = {}
+    for index, commit in enumerate(commits):
+        release = pending_releases.pop(commit.hexsha, None)
+        if tagged_release := tags_by_commit.get(commit.hexsha):
+            release = (index, tagged_release[1])
+
+        if release is None:
+            yield commit, None
+            continue
+
+        release_index, version = release
+        for parent in commit.parents:
+            parent_release = pending_releases.get(parent.hexsha)
+            if parent_release is None or parent_release[0] < release_index:
+                pending_releases[parent.hexsha] = release
+        yield commit, version
 
 
 class ReleaseHistory:
@@ -56,19 +82,9 @@ class ReleaseHistory:
             and getattr(commit_parser.options, "ignore_merge_commits")  # noqa: B009
         )
 
-        # Strategy:
-        # Loop through commits in history, parsing as we go.
-        # Add these commits to `unreleased` as a key-value mapping
-        # of type_ to ParseResult, until we encounter a tag
-        # which matches a commit.
-        # Then, we add the version for that tag as a key to `released`,
-        # and set the value to an empty dict. Into that empty dict
-        # we place the key-value mapping type_ to ParseResult as before.
-        # We do this until we encounter a commit which another tag matches.
-
-        the_version: Version | None = None
-
-        for commit in repo.iter_commits("HEAD", topo_order=True):
+        for commit, the_version in _iter_commits_with_release(
+            repo.iter_commits("HEAD", topo_order=True), tag_sha_2_version_lookup
+        ):
             # Determine if we have found another release
             logger.debug("checking if commit %s matches any tags", commit.hexsha[:7])
             t_v = tag_sha_2_version_lookup.get(commit.hexsha, None)
@@ -76,8 +92,7 @@ class ReleaseHistory:
             if t_v is None:
                 logger.debug("no tags correspond to commit %s", commit.hexsha)
             else:
-                # Unpack the tuple (overriding the current version)
-                tag, the_version = t_v
+                tag, version = t_v
                 # we have found the latest commit introduced by this tag
                 # so we create a new Release entry
                 logger.debug("found commit %s for tag %s", commit.hexsha, tag.name)
@@ -103,10 +118,10 @@ class ReleaseHistory:
                     committer=committer,
                     tagged_date=tagged_date,
                     elements=defaultdict(list),
-                    version=the_version,
+                    version=version,
                 )
 
-                released.setdefault(the_version, release)
+                released.setdefault(version, release)
 
             logger.info(
                 "parsing commit [%s] %s",
