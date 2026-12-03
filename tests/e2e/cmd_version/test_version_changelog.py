@@ -6,12 +6,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 from freezegun import freeze_time
+from git import Repo
 from pytest_lazy_fixtures.lazy_fixture import lf as lazy_fixture
 
 from semantic_release.changelog.context import ChangelogMode
 from semantic_release.cli.config import ChangelogOutputFormat
 
-from tests.const import MAIN_PROG_NAME, VERSION_SUBCMD
+from tests.const import CHANGELOG_SUBCMD, MAIN_PROG_NAME, VERSION_SUBCMD
 from tests.fixtures.example_project import (
     default_md_changelog_insertion_flag,
     default_rst_changelog_insertion_flag,
@@ -61,6 +62,61 @@ if TYPE_CHECKING:
         GetCommitsFromRepoBuildDefFn,
         GetVersionsFromRepoBuildDefFn,
     )
+
+
+def test_version_attributes_cross_merged_commit_to_its_first_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run_cli: RunCliFn
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.semantic_release]\ncommit_author = "Release Fixture <fixture@example.invalid>"\n',
+        encoding="utf-8",
+    )
+    version_args = [VERSION_SUBCMD, "--no-push", "--no-vcs-release", "--skip-build"]
+
+    with Repo.init(tmp_path, initial_branch="main") as repo:
+        with repo.config_writer() as config:
+            config.set_value("user", "name", "Release Fixture")
+            config.set_value("user", "email", "fixture@example.invalid")
+        repo.create_remote("origin", "https://example.invalid/release/fixture.git")
+        repo.git.add("pyproject.toml")
+        repo.git.commit(m="Fixture root")
+        assert_successful_exit_code(
+            run_cli(version_args), [MAIN_PROG_NAME, *version_args]
+        )
+        repo.git.branch("first-topic")
+        repo.git.branch("second-topic")
+
+        repo.git.checkout("first-topic")
+        repo.git.commit("--allow-empty", m="fix: first topic change")
+        repo.git.checkout("main")
+        repo.git.merge("--no-ff", "--no-edit", "first-topic")
+        assert_successful_exit_code(
+            run_cli(version_args), [MAIN_PROG_NAME, *version_args]
+        )
+
+        repo.git.checkout("second-topic")
+        repo.git.commit("--allow-empty", m="fix: second topic change")
+        repo.git.merge("--no-edit", "main")
+        repo.git.checkout("main")
+        repo.git.merge("--no-ff", "--no-edit", "second-topic")
+        assert_successful_exit_code(
+            run_cli(version_args), [MAIN_PROG_NAME, *version_args]
+        )
+
+    changelog = tmp_path / "CHANGELOG.md"
+    incremental = changelog.read_text(encoding="utf-8")
+    changelog.unlink()
+    assert_successful_exit_code(
+        run_cli([CHANGELOG_SUBCMD]), [MAIN_PROG_NAME, CHANGELOG_SUBCMD]
+    )
+    rebuilt = changelog.read_text(encoding="utf-8")
+    for text in (incremental, rebuilt):
+        latest, earlier = text.split("## v1.0.1 ", maxsplit=1)
+        assert "## v1.0.2 " in latest
+        assert "Second topic change" in latest
+        assert "Second topic change" not in earlier
+        assert "First topic change" in earlier
 
 
 @pytest.mark.parametrize(
