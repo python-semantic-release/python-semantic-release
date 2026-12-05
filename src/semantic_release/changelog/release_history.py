@@ -30,6 +30,21 @@ if TYPE_CHECKING:  # pragma: no cover
     from semantic_release.version.version import Version
 
 
+def _prepare_changed_path_index(
+    repo: Repo, commit_parser: CommitParser[ParseResult, ParserOptions]
+) -> None:
+    """
+    Let the commit parser precompute path-filter relevance, if it supports it.
+
+    Parsers like the conventional-monorepo parser otherwise need one subprocess
+    per commit (via ``Commit.stats``) to learn which files a commit changed,
+    which dominates the runtime of the full-history walk in from_git_history.
+    """
+    prepare_changed_paths = getattr(commit_parser, "prepare_changed_paths", None)
+    if callable(prepare_changed_paths):
+        prepare_changed_paths(repo)
+
+
 class ReleaseHistory:
     @classmethod
     def from_git_history(
@@ -55,6 +70,12 @@ class ReleaseHistory:
             and hasattr(commit_parser.options, "ignore_merge_commits")
             and getattr(commit_parser.options, "ignore_merge_commits")  # noqa: B009
         )
+
+        # Performance optimization: let the commit parser precompute
+        # per-commit path-filter relevance in a single git pass (e.g. the
+        # monorepo parser), instead of spawning one subprocess per commit
+        # during the full-history walk below.
+        _prepare_changed_path_index(repo, commit_parser)
 
         # Strategy:
         # Loop through commits in history, parsing as we go.
