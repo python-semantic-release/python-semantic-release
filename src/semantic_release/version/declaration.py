@@ -62,7 +62,9 @@ class VersionDeclarationABC(ABC):
             logger.debug(
                 "No content stored, reading from source file %s", self.path.resolve()
             )
-            self._content = self.path.read_text()
+            self._content = self.path.read_text(
+                encoding="utf-8", errors="surrogateescape"
+            )
         return self._content
 
     @content.deleter
@@ -104,5 +106,5 @@ class VersionDeclarationABC(ABC):
         >>> vd.write(vd.replace(new_version))
         """
         logger.debug("writing content to %r", self.path.resolve())
-        self.path.write_text(content)
+        self.path.write_text(content, encoding="utf-8", errors="surrogateescape")
         self._content = None

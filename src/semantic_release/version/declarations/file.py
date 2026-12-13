@@ -39,7 +39,9 @@ class FileVersionDeclaration(IVersionReplacer):
                 )
                 self._content = ""
             else:
-                self._content = self._path.read_text()
+                self._content = self._path.read_text(
+                    encoding="utf-8", errors="surrogateescape"
+                )
 
         return self._content
 
@@ -91,7 +93,9 @@ class FileVersionDeclaration(IVersionReplacer):
         if new_content == self.content.strip():
             return None
 
-        self._path.write_text(f"{new_content}\n")
+        self._path.write_text(
+            f"{new_content}\n", encoding="utf-8", errors="surrogateescape"
+        )
         del self.content
 
         return self._path

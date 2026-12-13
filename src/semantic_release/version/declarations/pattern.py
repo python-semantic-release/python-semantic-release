@@ -80,7 +80,9 @@ class PatternVersionDeclaration(IVersionReplacer):
             if not self._path.exists():
                 raise FileNotFoundError(f"path {self._path!r} does not exist")
 
-            self._content = self._path.read_text()
+            self._content = self._path.read_text(
+                encoding="utf-8", errors="surrogateescape"
+            )
 
         return self._content
 
@@ -164,7 +166,7 @@ class PatternVersionDeclaration(IVersionReplacer):
         if new_content == self.content:
             return None
 
-        self._path.write_text(new_content)
+        self._path.write_text(new_content, encoding="utf-8", errors="surrogateescape")
         del self.content
 
         return self._path

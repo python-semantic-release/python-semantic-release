@@ -584,3 +584,53 @@ def test_pattern_declaration_w_invalid_definition(
             replacement_def,
             default_tag_format_str,
         )
+
+
+def test_pattern_declaration_reads_and_writes_utf8_whatever_the_locale_encoding(
+    tmp_path: Path,
+):
+    """
+    Given a UTF-8 file with non-ASCII text,
+    When the version is stamped,
+    Then only the version changes
+    """
+    test_file = tmp_path / "module.py"
+    # The cp1252 and cp949 code pages cannot decode the UTF-8 bytes of this text
+    content = dedent(
+        """\
+        __version__ = "1.0.0"
+        __author__ = "✨ Łukasz"
+        """
+    )
+    test_file.write_bytes(content.encode("utf-8"))
+
+    PatternVersionDeclaration(
+        test_file, '__version__ = "(?P<version>.*)"', VersionStampType.NUMBER_FORMAT
+    ).update_file_w_version(Version.parse("1.0.1"))
+
+    actual = test_file.read_text(encoding="utf-8")
+    assert content.replace("1.0.0", "1.0.1") == actual
+
+
+def test_pattern_declaration_keeps_bytes_that_are_not_utf8(tmp_path: Path):
+    """
+    Given a file saved in a legacy code page with non-ASCII text,
+    When the version is stamped,
+    Then only the version changes and the other bytes are written back unchanged
+    """
+    test_file = tmp_path / "module.py"
+    content = dedent(
+        """\
+        # -*- coding: latin-1 -*-
+        __version__ = "1.0.0"
+        __author__ = "Fran\xe7ois M\xfcller"
+        """
+    )
+    test_file.write_bytes(content.encode("latin-1"))
+
+    PatternVersionDeclaration(
+        test_file, '__version__ = "(?P<version>.*)"', VersionStampType.NUMBER_FORMAT
+    ).update_file_w_version(Version.parse("1.0.1"))
+
+    expected = content.replace("1.0.0", "1.0.1").encode("latin-1")
+    assert expected == test_file.read_bytes()

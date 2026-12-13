@@ -717,7 +717,7 @@ class RuntimeContext:
         ]
         for allowed_dir in allowed_directories:
             if (proj_toml := allowed_dir.joinpath("pyproject.toml")).exists():
-                config_toml = tomlkit.parse(proj_toml.read_text())
+                config_toml = tomlkit.parse(proj_toml.read_text(encoding="utf-8"))
                 project_metadata = config_toml.unwrap().get("project", project_metadata)
                 break
 
