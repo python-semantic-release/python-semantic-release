@@ -191,8 +191,10 @@ class Bitbucket(RemoteHvcsBase):
         :param to_rev: The newer version to compare.
         :return: Link to view a comparison between the two versions.
         """
+        # Bitbucket compares the first revision against the second, so the newer
+        # version goes first to show the changes made since the older one.
         return self.create_repo_url(
-            repo_path=f"/branches/compare/{from_rev}%0D{to_rev}"
+            repo_path=f"/branches/compare/{to_rev}%0D{from_rev}"
         )
 
     def commit_hash_url(self, commit_hash: str) -> str:

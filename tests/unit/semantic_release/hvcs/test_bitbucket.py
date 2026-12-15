@@ -220,7 +220,7 @@ def test_compare_url(default_bitbucket_client: Bitbucket):
     start_rev = "revA"
     end_rev = "revB"
     expected_url = (
-        "{server}/{owner}/{repo}/branches/compare/{from_rev}%0D{to_rev}".format(
+        "{server}/{owner}/{repo}/branches/compare/{to_rev}%0D{from_rev}".format(
             server=default_bitbucket_client.hvcs_domain.url,
             owner=default_bitbucket_client.owner,
             repo=default_bitbucket_client.repo_name,
