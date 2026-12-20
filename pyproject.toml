@@ -67,8 +67,7 @@ build = [
   "tomlkit ~= 0.15.0; python_version >= '3.9'",
 ]
 docs = [
-  "Sphinx ~= 7.4",
-  "sphinxcontrib-apidoc == 0.6.0",
+  "Sphinx ~= 8.2",
   "sphinx-autobuild == 2024.2.4",
   "furo ~= 2025.9",
 ]

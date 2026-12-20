@@ -16,7 +16,7 @@ extensions = [
     "sphinx.ext.doctest",
     "sphinx.ext.coverage",
     "sphinx.ext.viewcode",
-    "sphinxcontrib.apidoc",
+    "sphinx.ext.apidoc",
 ]
 
 autodoc_default_options = {"ignore-module-all": True}
@@ -40,12 +40,15 @@ htmlhelp_basename = "python-semantic-releasedoc"
 
 # -- Automatically run sphinx-apidoc --------------------------------------
 
-docs_path = os.path.dirname(__file__)
-apidoc_output_dir = os.path.join(docs_path, "api", "modules")
-apidoc_module_dir = os.path.join(docs_path, "..", "src")
-apidoc_separate_modules = True
-apidoc_module_first = True
-apidoc_extra_args = ["-d", "3"]
+apidoc_modules = [
+    {
+        "path": "../src",
+        "destination": "api/modules",
+        "separate_modules": True,
+        "module_first": True,
+        "max_depth": 3,
+    },
+]
 
 
 def setup(app):  # type: ignore[no-untyped-def]  # noqa: ARG001,ANN001,ANN201
