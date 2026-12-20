@@ -41,7 +41,7 @@ Install this module and the development dependencies
 
     pip install -e .[dev,mypy,test]
 
-And if you'd like to build the documentation locally
+To build the documentation locally, use Python 3.11 or newer.
 
 .. code-block:: bash
 
