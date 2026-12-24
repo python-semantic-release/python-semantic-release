@@ -31,8 +31,8 @@ RUN \
     && "${PSR_VENV_BIN}/pip" install --upgrade pip setuptools wheel \
     # Install psr & its dependencies from source into virtual environment
     && "${PSR_VENV_BIN}/pip" install --pre -r requirements.txt \
-    # Validate binary availability
-    && bash -c "${PSR_VENV_BIN}/semantic-release --help" \
+    # Validate binary availability and show installed version for diagnostics
+    && bash -c "${PSR_VENV_BIN}/semantic-release --version" \
     # make action script executable
     && chmod +x "${WORK_DIR}/action.sh" \
     # Put action script in PATH
