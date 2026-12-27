@@ -797,13 +797,15 @@ class RuntimeContext:
 
         # We always exclude PSR's own release commits from the Changelog
         # when parsing commits
+        version_pattern = r"\d+\.\d+\.\d+\S*"
         psr_release_commit_regex = regexp(
             reduce(
                 lambda regex_str, pattern: str(regex_str).replace(*pattern),
                 (
                     # replace the version holder with a regex pattern to match various versions
-                    (regex_escape("{version}"), r"(?P<version>\d+\.\d+\.\d+\S*)"),
-                    # TODO: add any other placeholders here
+                    (regex_escape("{version}"), rf"(?P<version>{version_pattern})"),
+                    (regex_escape("{new_version}"), version_pattern),
+                    (regex_escape("{current_version}"), version_pattern),
                 ),
                 # We use re.escape to ensure that the commit message is treated as a literal
                 regex_escape(raw.commit_message.strip()),

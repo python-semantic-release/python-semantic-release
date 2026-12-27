@@ -818,9 +818,12 @@ Author used in commits in the format ``name <email>``.
 
 **Type:** ``str``
 
-Commit message to use when making release commits. The message can use ``{version}``
-as a format key, in which case the version being released will be formatted into
-the message.
+Commit message to use when making release commits. Use ``{version}`` or
+``{new_version}`` for the version being released. ``{current_version}``
+expands to the latest released version, or ``0.0.0`` for the first release.
+
+For example, ``Release {current_version} to {new_version}`` becomes
+``Release 1.0.0 to 1.1.0``.
 
 If at some point in your project's lifetime you change this, you may wish to consider,
 adding the old message pattern(s) to :ref:`exclude_commit_patterns <config-changelog-exclude_commit_patterns>`.

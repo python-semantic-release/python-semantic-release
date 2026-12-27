@@ -357,6 +357,21 @@ def test_commit_author_serialization():
     assert name_email_str == serialized_author
 
 
+def test_release_message_versions_excluded_from_changelog(
+    build_configured_base_repo: BuildRepoFn,
+    example_project_dir: ExProjectDir,
+    change_to_ex_proj_dir: None,
+) -> None:
+    build_configured_base_repo(example_project_dir)
+    runtime_ctx = RuntimeContext.from_raw_config(
+        RawConfig(commit_message="Release {current_version} to {new_version}"),
+        global_cli_options=GlobalCommandLineOptions(),
+    )
+    pattern = runtime_ctx.changelog_excluded_commit_patterns[0]
+    assert pattern.fullmatch("Release 1.0.0-rc.1 to 1.0.0")
+    assert not pattern.fullmatch("Release notes to users")
+
+
 def test_load_valid_runtime_config(
     build_configured_base_repo: BuildRepoFn,
     example_project_dir: ExProjectDir,

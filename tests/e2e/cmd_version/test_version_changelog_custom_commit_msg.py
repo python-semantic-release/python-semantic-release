@@ -97,6 +97,7 @@ if TYPE_CHECKING:
                     commit_msg,
                 )
                 for commit_msg in [
+                    "chore(release): v{current_version} to v{new_version}",
                     dedent(
                         # Conventional compliant prefix with skip-ci indicator
                         """\
@@ -208,4 +209,10 @@ def test_version_changelog_content_custom_commit_message_excluded_automatically(
 
     # Evaluate
     assert_successful_exit_code(result, cli_cmd)
+    expected_message = custom_commit_message.format(
+        current_version=all_versions[-2],
+        new_version=latest_version,
+        version=latest_version,
+    )
+    assert repo.head.commit.message.strip() == expected_message.strip()
     assert expected_changelog_content == actual_content
