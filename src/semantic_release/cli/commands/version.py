@@ -711,7 +711,13 @@ def version(  # noqa: C901
         # running PSR
         try:
             project.git_commit(
-                message=commit_message.format(version=new_version),
+                message=commit_message.format(
+                    version=new_version,
+                    new_version=new_version,
+                    current_version=(
+                        last_release[1] if last_release else DEFAULT_VERSION
+                    ),
+                ),
                 date=int(commit_date.timestamp()),
                 no_verify=no_verify,
                 signoff=signoff_commit,
