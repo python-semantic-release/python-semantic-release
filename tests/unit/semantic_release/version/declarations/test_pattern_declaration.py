@@ -59,6 +59,27 @@ def test_pattern_declaration_is_version_replacer():
         for next_version in ["1.2.3"]
         for test_id, replacement_def, tag_format, starting_contents, resulting_contents in [
             (
+                "Empty double-quoted version variable",
+                f"{test_file}:__version__",
+                lazy_fixture(default_tag_format_str.__name__),
+                'if __version__ == "":\n    __version__ = ""\n',
+                f'if __version__ == "":\n    __version__ = "{next_version}"\n',
+            ),
+            (
+                "Empty single-quoted tag variable",
+                f"{test_file}:__version__:{VersionStampType.TAG_FORMAT.value}",
+                "module-v{version}",
+                "__version__ = ''",
+                f"__version__ = 'module-v{next_version}'",
+            ),
+            (
+                "Do not stamp unrelated values or missing right-hand sides",
+                f"{test_file}:__version__",
+                lazy_fixture(default_tag_format_str.__name__),
+                "__version__ = '1.0.0'\n__version__ = 'dev'\n__version__ = '''dev'''\n__version__ = ",
+                f"__version__ = '{next_version}'\n__version__ = 'dev'\n__version__ = '''dev'''\n__version__ = ",
+            ),
+            (
                 "Default number format for python string variable",
                 f"{test_file}:__version__",
                 # irrelevant for this case

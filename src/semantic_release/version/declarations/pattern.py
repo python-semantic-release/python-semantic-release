@@ -204,23 +204,25 @@ class PatternVersionDeclaration(IVersionReplacer):
             ) from err
 
         # DEFAULT: naked (no v-prefixed) semver version
-        value_replace_pattern_str = (
-            f"(?P<{cls._VERSION_GROUP_NAME}>{SEMVER_REGEX.pattern})"
-        )
+        value_pattern = SEMVER_REGEX.pattern
 
         if version_type == VersionStampType.TAG_FORMAT.value:
             tag_parts = tag_format.strip().split(r"{version}", maxsplit=1)
-            value_replace_pattern_str = str.join(
+            value_pattern = str.join(
                 "",
                 [
-                    f"(?P<{cls._VERSION_GROUP_NAME}>",
                     regex_escape(tag_parts[0]),
                     SEMVER_REGEX.pattern,
                     (regex_escape(tag_parts[1]) if len(tag_parts) > 1 else ""),
-                    ")",
                 ],
             )
 
+        # An empty placeholder must be between matching quotes, not the start
+        # of a triple-quoted string or an unquoted value.
+        empty_placeholder = r"(?=(?P=quote2)(?!(?P=quote2)))"
+        value_replace_pattern_str = (
+            f"(?P<{cls._VERSION_GROUP_NAME}>{value_pattern}|{empty_placeholder})"
+        )
         search_text = str.join(
             "",
             [
@@ -231,7 +233,10 @@ class PatternVersionDeclaration(IVersionReplacer):
                 r"(?:\s{0,8}:\s{0,8}[^\s=:][^=:=]{0,100})?",
                 # Supports walrus, equals sign, double-equals, colon, or @ as assignment operator
                 # ignoring whitespace separation. Also allows a space as the separator for c-macro style definitions.
-                r"\s{0,8}(:=|==|[:=@ ])\s{0,8}",
+                r"\s{0,8}",
+                # An empty equality check is not a version pin.
+                r"""(?!==\s{0,8}(?:''|""))""",
+                r"(:=|==|[:=@ ])\s{0,8}",
                 # Supports optional matching quotations around a version pattern (tag or raw format)
                 f"""(?P<quote2>['"])?{value_replace_pattern_str}(?P=quote2)?""",
             ],
