@@ -109,9 +109,8 @@ def recursive_render(
         if file.endswith(".j2"):
             # We know the file ends with .j2 by the filter in the for-loop
             output_filename = file[:-3]
-            # Strip off the template directory from the front of the root path -
-            # that's the output location relative to the repo root
-            src_file_path = str((root / file).relative_to(template_dir))
+            # Jinja uses forward slashes in template names, even on Windows.
+            src_file_path = (root / file).relative_to(template_dir).as_posix()
             output_file_path = str((output_path / output_filename).resolve())
 
             # Although, file stream rendering is possible and preferred in most

@@ -45,9 +45,11 @@ def _strip_trailing_j2(path: Path) -> Path:
     return path
 
 
-@pytest.fixture
-def normal_template(example_project_template_dir: Path) -> Path:
-    template = example_project_template_dir / "normal.yaml.j2"
+@pytest.fixture(params=("normal.yaml.j2", "package/normal.yaml.j2"))
+def normal_template(
+    example_project_template_dir: Path, request: pytest.FixtureRequest
+) -> Path:
+    template = example_project_template_dir / request.param
     template.parent.mkdir(parents=True, exist_ok=True)
     template.write_text(NORMAL_TEMPLATE_SRC)
     return template

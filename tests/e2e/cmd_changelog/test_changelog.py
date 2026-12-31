@@ -1144,6 +1144,31 @@ def test_custom_release_notes_template(
 
 
 @pytest.mark.usefixtures(repo_w_trunk_only_conventional_commits.__name__)
+def test_changelog_nested_template_with_include(
+    example_project_dir: ExProjectDir,
+    update_pyproject_toml: UpdatePyprojectTomlFn,
+    run_cli: RunCliFn,
+) -> None:
+    """Given a nested template, when rendering it, then resolve sibling includes."""
+    package = example_project_dir / "main_program"
+    nested = package / "templates" / package.name
+    nested.mkdir(parents=True)
+    (nested / ".header.j2").write_text("# Changes", encoding="utf-8")
+    (nested / "CHANGELOG.md.j2").write_text(
+        '{% include ".header.j2" %}', encoding="utf-8"
+    )
+    update_pyproject_toml(
+        "tool.semantic_release.changelog.template_dir", "main_program/templates"
+    )
+
+    cli_cmd = [MAIN_PROG_NAME, CHANGELOG_SUBCMD]
+    result = run_cli(cli_cmd[1:])
+
+    assert_successful_exit_code(result, cli_cmd)
+    assert (package / "CHANGELOG.md").read_text(encoding="utf-8") == "# Changes\n"
+
+
+@pytest.mark.usefixtures(repo_w_trunk_only_conventional_commits.__name__)
 def test_changelog_default_on_empty_template_dir(
     example_changelog_md: Path,
     changelog_template_dir: Path,
