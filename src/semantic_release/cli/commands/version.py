@@ -700,6 +700,7 @@ def version(  # noqa: C901
         history=release_history,
         style=runtime.changelog_style,
         mask_initial_release=runtime.changelog_mask_initial_release,
+        use_tag_format=runtime.changelog_use_tag_format,
         license_name="" if not isinstance(license_cfg, str) else license_cfg,
     )
 

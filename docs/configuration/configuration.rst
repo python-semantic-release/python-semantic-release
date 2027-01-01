@@ -446,6 +446,26 @@ templates of the default changelog template directory.
 
 ----
 
+.. _config-changelog-default_templates-use_tag_format:
+
+``use_tag_format``
+''''''''''''''''''
+
+**Type:** ``bool``
+
+When set to ``true``, the default Markdown and reStructuredText changelog
+templates (and default release notes) use the configured Git tag
+(:ref:`config-tag_format`) for release headings. For example, with
+``tag_format = "{version}"`` the heading is ``1.2.3`` rather than ``v1.2.3``.
+The default remains unchanged.
+
+To apply this setting to existing entries, regenerate the changelog in init mode.
+Update mode preserves existing entries.
+
+**Default:** ``false``
+
+----
+
 .. _config-changelog-default_templates-output_format:
 
 ``output_format``

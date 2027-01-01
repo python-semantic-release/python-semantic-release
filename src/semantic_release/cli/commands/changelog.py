@@ -160,6 +160,7 @@ def changelog(cli_ctx: CliContextObj, release_tag: str | None) -> None:
         release_history,
         style=runtime.changelog_style,
         mask_initial_release=runtime.changelog_mask_initial_release,
+        use_tag_format=runtime.changelog_use_tag_format,
         license_name=get_license_name_for_release(
             tag_name=release_tag,
             project_root=runtime.repo_dir,

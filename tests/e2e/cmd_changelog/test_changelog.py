@@ -273,6 +273,64 @@ def test_changelog_content_regenerated(
 
 
 @pytest.mark.parametrize(
+    "changelog_file",
+    [
+        lazy_fixture(example_changelog_md.__name__),
+        lazy_fixture(example_changelog_rst.__name__),
+    ],
+)
+@pytest.mark.parametrize("use_tag_format", [False, True])
+def test_changelog_version_labels_with_custom_tag_format(
+    repo_w_git_flow_w_rc_n_alpha_prereleases_n_conventional_commits_using_tag_format: BuiltRepoResult,
+    run_cli: RunCliFn,
+    update_pyproject_toml: UpdatePyprojectTomlFn,
+    get_versions_from_repo_build_def: GetVersionsFromRepoBuildDefFn,
+    changelog_file: Path,
+    use_tag_format: bool,
+):
+    update_pyproject_toml(
+        "tool.semantic_release.changelog.default_templates.changelog_file",
+        changelog_file.name,
+    )
+    update_pyproject_toml(
+        "tool.semantic_release.changelog.default_templates.use_tag_format",
+        use_tag_format,
+    )
+    changelog_file.unlink()
+
+    args = [MAIN_PROG_NAME, CHANGELOG_SUBCMD]
+    result = run_cli(args[1:])
+    assert_successful_exit_code(result, args)
+
+    changelog = changelog_file.read_text()
+    versions = get_versions_from_repo_build_def(
+        repo_w_git_flow_w_rc_n_alpha_prereleases_n_conventional_commits_using_tag_format[
+            "definition"
+        ]
+    )
+    for version in versions:
+        label = version.as_tag() if use_tag_format else version.as_semver_tag()
+        prefix = "## " if changelog_file.suffix == ".md" else ""
+        assert f"{prefix}{label} (" in changelog
+        if changelog_file.suffix == ".rst":
+            assert f".. _changelog-{label}:" in changelog
+
+    # The default update mode must not insert the latest release twice.
+    result = run_cli(args[1:])
+    assert_successful_exit_code(result, args)
+    assert changelog_file.read_text() == changelog
+
+    # Changing the preference cannot insert a duplicate release.
+    update_pyproject_toml(
+        "tool.semantic_release.changelog.default_templates.use_tag_format",
+        not use_tag_format,
+    )
+    result = run_cli(args[1:])
+    assert_successful_exit_code(result, args)
+    assert changelog_file.read_text() == changelog
+
+
+@pytest.mark.parametrize(
     "changelog_file, insertion_flag",
     [
         (

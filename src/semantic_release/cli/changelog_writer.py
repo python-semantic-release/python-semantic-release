@@ -181,6 +181,7 @@ def write_changelog_files(
         insertion_flag=runtime_ctx.changelog_insertion_flag,
         prev_changelog_file=runtime_ctx.changelog_file,
         mask_initial_release=runtime_ctx.changelog_mask_initial_release,
+        use_tag_format=runtime_ctx.changelog_use_tag_format,
     )
 
     user_templates = []
@@ -233,6 +234,7 @@ def generate_release_notes(
     style: str,
     mask_initial_release: bool,
     license_name: str = "",
+    use_tag_format: bool = False,
 ) -> str:
     users_tpl_file = template_dir / DEFAULT_RELEASE_NOTES_TPL_FILE
 
@@ -276,6 +278,7 @@ def generate_release_notes(
     release_notes_env.globals["context"] = release_notes_env.globals["ctx"] = {
         "history": history,
         "mask_initial_release": mask_initial_release,
+        "use_tag_format": use_tag_format,
     }
 
     return render_release_notes(

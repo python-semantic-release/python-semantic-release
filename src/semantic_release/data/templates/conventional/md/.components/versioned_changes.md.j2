@@ -8,7 +8,7 @@ _This release is published under the MIT License._            # Release Notes On
 
 #}{{
 "## %s (%s)\n" | format(
-  release.version.as_semver_tag(),
+  (release.version.as_tag() if ctx.use_tag_format else release.version.as_semver_tag()),
   release.tagged_date.strftime("%Y-%m-%d")
 )
 }}{%  if license_name is defined and license_name

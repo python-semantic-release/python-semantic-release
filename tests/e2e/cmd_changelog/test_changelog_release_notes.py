@@ -84,6 +84,37 @@ def test_changelog_latest_release_notes(
     assert expected_release_notes == actual_posted_notes
 
 
+@pytest.mark.parametrize("first_release", [True, False])
+def test_changelog_release_notes_use_tag_format(
+    repo_w_git_flow_w_rc_n_alpha_prereleases_n_conventional_commits_using_tag_format: BuiltRepoResult,
+    get_versions_from_repo_build_def: GetVersionsFromRepoBuildDefFn,
+    update_pyproject_toml: UpdatePyprojectTomlFn,
+    run_cli: RunCliFn,
+    post_mocker: Mocker,
+    first_release: bool,
+):
+    repo_def = repo_w_git_flow_w_rc_n_alpha_prereleases_n_conventional_commits_using_tag_format[
+        "definition"
+    ]
+    versions = get_versions_from_repo_build_def(repo_def)
+    version = versions[0] if first_release else versions[-1]
+    tag = version.as_tag()
+    update_pyproject_toml(
+        "tool.semantic_release.changelog.default_templates.use_tag_format", True
+    )
+
+    cli_cmd = [MAIN_PROG_NAME, CHANGELOG_SUBCMD, "--post-to-release-tag", tag]
+    result = run_cli(cli_cmd[1:])
+    assert_successful_exit_code(result, cli_cmd)
+    assert post_mocker.call_count == 1
+    assert post_mocker.last_request is not None
+    notes = post_mocker.last_request.json()["body"]
+
+    assert notes.startswith(f"## {tag} (")
+    if not first_release:
+        assert f"[{versions[-2].as_tag()}...{tag}]" in notes
+
+
 @pytest.mark.parametrize(
     "repo_result, mask_initial_release",
     [

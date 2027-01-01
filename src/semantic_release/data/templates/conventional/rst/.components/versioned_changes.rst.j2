@@ -8,12 +8,12 @@ vX.X.X (YYYY-MMM-DD)
 {{ change_sections }}
 
 #}{%  set version_header = "%s (%s)" | format(
-        release.version.as_semver_tag(),
+        (release.version.as_tag() if ctx.use_tag_format else release.version.as_semver_tag()),
         release.tagged_date.strftime("%Y-%m-%d")
       )
 %}{#
 #}{{
-      ".. _changelog-%s:" | format(release.version.as_semver_tag())
+      ".. _changelog-%s:" | format((release.version.as_tag() if ctx.use_tag_format else release.version.as_semver_tag()))
 }}
 
 {{  version_header }}
