@@ -62,6 +62,7 @@ class ChangelogContext:
     changelog_insertion_flag: str
     mask_initial_release: bool
     filters: tuple[Callable[..., Any], ...] = ()
+    use_tag_format: bool = False
 
     def bind_to_environment(self, env: Environment) -> Environment:
         env.globals["context"] = self
@@ -78,6 +79,7 @@ def make_changelog_context(
     prev_changelog_file: Path,
     insertion_flag: str,
     mask_initial_release: bool,
+    use_tag_format: bool = False,
 ) -> ChangelogContext:
     return ChangelogContext(
         repo_name=hvcs_client.repo_name,
@@ -86,6 +88,7 @@ def make_changelog_context(
         changelog_mode=mode.value,
         changelog_insertion_flag=insertion_flag,
         mask_initial_release=mask_initial_release,
+        use_tag_format=use_tag_format,
         prev_changelog_file=str(prev_changelog_file),
         hvcs_type=hvcs_client.__class__.__name__.lower(),
         filters=(

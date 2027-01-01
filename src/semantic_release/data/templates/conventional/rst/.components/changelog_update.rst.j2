@@ -52,6 +52,7 @@ This Update changelog template uses the following logic:
 -%}{{       "\n"
 }}{#
 #}{%      elif release.version.as_semver_tag() ~ " (" not in changelog_parts[1]
+              and release.version.as_tag() ~ " (" not in changelog_parts[1]
 %}{#        # The release version is not already in the changelog so we add it
 #}{{        "\n"
 }}{%-       include "versioned_changes.rst.j2"

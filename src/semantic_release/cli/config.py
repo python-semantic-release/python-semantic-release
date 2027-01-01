@@ -144,6 +144,7 @@ class DefaultChangelogTemplatesConfig(BaseModel):
     changelog_file: str = "CHANGELOG.md"
     output_format: ChangelogOutputFormat = ChangelogOutputFormat.NONE
     mask_initial_release: bool = True
+    use_tag_format: bool = False
 
     @model_validator(mode="after")
     def interpret_output_format(self) -> Self:
@@ -660,6 +661,7 @@ class RuntimeContext:
     # This way the filter can be passed around if needed, so that another function
     # can accept the filter as an argument and call
     masker: MaskingFilter
+    changelog_use_tag_format: bool = False
 
     @staticmethod
     def resolve_from_env(param: Optional[MaybeFromEnv]) -> Optional[str]:
@@ -970,6 +972,7 @@ class RuntimeContext:
             changelog_file=changelog_file,
             changelog_mode=raw.changelog.mode,
             changelog_mask_initial_release=raw.changelog.default_templates.mask_initial_release,
+            changelog_use_tag_format=raw.changelog.default_templates.use_tag_format,
             changelog_insertion_flag=raw.changelog.insertion_flag,
             assets=raw.assets,
             commit_author=raw.commit_author,
