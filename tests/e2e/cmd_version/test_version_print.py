@@ -443,8 +443,10 @@ def test_version_print_tag_prints_next_tag_no_zero_versions(
     "repo_result",
     [lazy_fixture(repo_w_trunk_only_conventional_commits.__name__)],
 )
+@pytest.mark.parametrize("zero_revision", [False, True])
 def test_version_print_last_released_prints_version(
     repo_result: BuiltRepoResult,
+    zero_revision: bool,
     get_versions_from_repo_build_def: GetVersionsFromRepoBuildDefFn,
     run_cli: RunCliFn,
     mocked_git_push: MagicMock,
@@ -452,9 +454,13 @@ def test_version_print_last_released_prints_version(
     strip_logging_messages: StripLoggingMessagesFn,
 ):
     repo = repo_result["repo"]
-    latest_release_version = get_versions_from_repo_build_def(
-        repo_result["definition"]
-    )[-1]
+    latest_release_version = str(
+        get_versions_from_repo_build_def(repo_result["definition"])[-1]
+    )
+
+    if zero_revision:
+        latest_release_version = "9.0.0-rc.0"
+        repo.create_tag(f"v{latest_release_version}")
 
     # Setup: take measurement before running the version command
     repo_status_before = repo.git.status(short=True)
