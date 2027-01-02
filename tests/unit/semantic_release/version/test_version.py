@@ -37,6 +37,7 @@ EXAMPLE_VERSION_STRINGS = [
         (2, 6, 15, "rc", None, ""),
         (13, 0, 0, "rc", None, ""),
         (4, 26, 3, "rc", None, ""),
+        (1, 0, 0, "rc", 0, ""),
         (1, 0, 0, "rc", 1, ""),
         (4, 26, 3, "beta", 3, ""),
         (5, 3, 1, "rc", None, "local.123456"),
@@ -48,7 +49,11 @@ EXAMPLE_VERSION_STRINGS = [
 )
 def test_version_parse_succeeds(version_parts):
     full = f"{version_parts[0]}.{version_parts[1]}.{version_parts[2]}"
-    prerelease = f"-{version_parts[3]}.{version_parts[4]}" if version_parts[4] else ""
+    prerelease = (
+        f"-{version_parts[3]}.{version_parts[4]}"
+        if version_parts[4] is not None
+        else ""
+    )
     build_metadata = f"+{version_parts[5]}" if version_parts[5] else ""
     version_str = f"{full}{prerelease}{build_metadata}"
 
@@ -240,6 +245,7 @@ def test_unimplemented_version_diff(bad_input):
     "current_version, prerelease_token, expected_prerelease_version",
     [
         ("1.2.3", "rc", "1.2.3-rc.1"),
+        ("1.2.3-rc.0", "rc", "1.2.3-rc.0"),
         ("1.1.1-rc.2", "rc", "1.1.1-rc.2"),
         ("2.0.0", "beta", "2.0.0-beta.1"),
         ("2.0.0-beta.1", "beta", "2.0.0-beta.1"),
@@ -257,6 +263,8 @@ def test_version_to_prerelease_defaults(
     "current_version, prerelease_token, revision, expected_prerelease_version",
     [
         ("1.2.3", "rc", 3, "1.2.3-rc.3"),
+        ("1.2.3", "rc", 0, "1.2.3-rc.0"),
+        ("1.2.3-rc.3", "rc", 0, "1.2.3-rc.0"),
         ("1.1.1-rc.1", "rc", 3, "1.1.1-rc.3"),
         ("2.0.0", "beta", None, "2.0.0-beta.1"),
         ("2.0.0-beta.1", "beta", 4, "2.0.0-beta.4"),
