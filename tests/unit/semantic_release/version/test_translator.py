@@ -62,6 +62,7 @@ def test_invalid_tag_format(fmt: str):
         A_FULL_VERSION_STRING,
         A_PRERELEASE_VERSION_STRING,
         A_FULL_VERSION_STRING_WITH_BUILD_METADATA,
+        "1.2.3-rc.0+build.1",
     ],
 )
 @pytest.mark.parametrize(
