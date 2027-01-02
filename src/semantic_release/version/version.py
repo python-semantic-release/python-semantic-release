@@ -166,7 +166,7 @@ class Version:
         full = f"{self.major}.{self.minor}.{self.patch}"
         prerelease = (
             f"-{self.prerelease_token}.{self.prerelease_revision}"
-            if self.prerelease_revision
+            if self.is_prerelease
             else ""
         )
         build_metadata = f"+{self.build_metadata}" if self.build_metadata else ""
@@ -380,12 +380,14 @@ class Version:
     def to_prerelease(
         self, token: str | None = None, revision: int | None = None
     ) -> Version:
+        if revision is None:
+            revision = self.prerelease_revision
         return Version(
             self.major,
             self.minor,
             self.patch,
             prerelease_token=token or self.prerelease_token,
-            prerelease_revision=(revision or self.prerelease_revision) or 1,
+            prerelease_revision=1 if revision is None else revision,
             tag_format=self.tag_format,
         )
 
